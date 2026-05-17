@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CV Builder</title>
+    <!-- Google Fonts: Times New Roman or similar serif is typical for this format, we will use a clean sans/serif mix or standard web fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#111827">
+</head>
+
+<body>
+
+    <header class="app-header">
+        <h1><i class="fa-solid fa-file-signature"></i> CV Builder</h1>
+        <button id="download-pdf-btn" class="btn-primary">
+            <i class="fa-solid fa-credit-card"></i> Pay &#8358;200 to Download
+        </button>
+    </header>
+
+    <main class="container">
+        <!-- LEFT: INPUT FORM -->
+        <section class="editor-section">
+            <div class="form-container">
+
+                <!-- CV Customization -->
+                <div class="form-section">
+                    <h2>CV Customization</h2>
+                    <div class="input-row">
+                        <div class="input-group">
+                            <label>CV Font</label>
+                            <select id="font-selector">
+                                <option value="'Times New Roman', Times, serif">Times New Roman (Classic)</option>
+                                <option value="'Arial', sans-serif">Arial (Modern)</option>
+                                <option value="'Calibri', sans-serif">Calibri (Clean)</option>
+                                <option value="'Courier New', Courier, monospace">Courier (Typewriter)</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <label>Theme Color</label>
+                            <div class="color-picker">
+                                <button class="color-btn active" data-color="#000000"
+                                    style="background: #000000;"></button>
+                                <button class="color-btn" data-color="#0f4c81" style="background: #0f4c81;"></button>
+                                <button class="color-btn" data-color="#2e4053" style="background: #2e4053;"></button>
+                                <button class="color-btn" data-color="#6e2c00" style="background: #6e2c00;"></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Personal Info -->
+                <div class="form-section">
+                    <h2>Personal Information</h2>
+                    <div class="input-group">
+                        <label>Passport Photograph (Optional)</label>
+                        <input type="file" id="photo-upload" accept="image/*">
+                    </div>
+                    <div class="input-group">
+                        <label>Full Name</label>
+                        <input type="text" id="fullName" placeholder="e.g. John Doe">
+                    </div>
+                    <div class="input-group">
+                        <label>Address</label>
+                        <input type="text" id="address" placeholder="e.g. 123 Main St, City, Country">
+                    </div>
+                    <div class="input-group">
+                        <label>Telephone</label>
+                        <input type="text" id="phone" placeholder="e.g. +1 234 567 8900">
+                    </div>
+                    <div class="input-group">
+                        <label>Email</label>
+                        <input type="email" id="email" placeholder="e.g. john@example.com">
+                    </div>
+                </div>
+
+                <!-- Career Objective -->
+                <div class="form-section">
+                    <h2>Career Objective</h2>
+                    <div class="input-group">
+                        <textarea id="objective"
+                            rows="4">To provide quality of service in a challenging environment with merit and advancement that brings creative thoughts and career development.</textarea>
+                    </div>
+                </div>
+
+                <!-- Bio Data -->
+                <div class="form-section">
+                    <h2>Bio Data</h2>
+                    <div class="input-row">
+                        <div class="input-group">
+                            <label>Date of Birth</label>
+                            <input type="text" id="dob" placeholder="e.g. 1st January 2000">
+                        </div>
+                        <div class="input-group">
+                            <label>Gender</label>
+                            <input type="text" id="gender" placeholder="e.g. Male">
+                        </div>
+                    </div>
+                    <div class="input-row">
+                        <div class="input-group">
+                            <label>Marital Status</label>
+                            <input type="text" id="marital" placeholder="e.g. Single">
+                        </div>
+                        <div class="input-group">
+                            <label>State of Origin</label>
+                            <input type="text" id="stateOrigin" placeholder="e.g. Lagos State">
+                        </div>
+                    </div>
+                    <div class="input-row">
+                        <div class="input-group">
+                            <label>Local Government</label>
+                            <input type="text" id="lga" placeholder="e.g. Ikeja">
+                        </div>
+                        <div class="input-group">
+                            <label>Nationality</label>
+                            <input type="text" id="nationality" placeholder="e.g. Nigerian">
+                        </div>
+                    </div>
+                    <div class="input-row">
+                        <div class="input-group">
+                            <label>Language</label>
+                            <input type="text" id="language" placeholder="e.g. English">
+                        </div>
+                        <div class="input-group">
+                            <label>Religion</label>
+                            <input type="text" id="religion" placeholder="e.g. Christianity">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Educational Background -->
+                <div class="form-section" id="education-section">
+                    <h2>Educational Background with Dates</h2>
+                    <div id="education-list"></div>
+                    <button class="btn-secondary" id="add-education-btn">
+                        <i class="fa-solid fa-plus"></i> Add Education
+                    </button>
+                </div>
+
+                <!-- Personal Skills -->
+                <div class="form-section" id="skill-section">
+                    <h2>Personal Skill</h2>
+                    <div id="skill-list"></div>
+                    <button class="btn-secondary" id="add-skill-btn">
+                        <i class="fa-solid fa-plus"></i> Add Skill
+                    </button>
+                </div>
+
+                <!-- Working Experience -->
+                <div class="form-section" id="experience-section">
+                    <h2>Working Experience with Date</h2>
+                    <div id="experience-list"></div>
+                    <button class="btn-secondary" id="add-experience-btn">
+                        <i class="fa-solid fa-plus"></i> Add Experience
+                    </button>
+                </div>
+
+                <!-- Referees -->
+                <div class="form-section" id="referee-section">
+                    <h2>Referees</h2>
+                    <div id="referee-list"></div>
+                    <button class="btn-secondary" id="add-referee-btn">
+                        <i class="fa-solid fa-plus"></i> Add Referee
+                    </button>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- RIGHT: LIVE PREVIEW -->
+        <section class="preview-section">
+            <div class="cv-wrapper" id="cv-preview">
+
+                <div class="cv-top-section">
+                    <div class="cv-header">
+                        <h1 class="cv-name" id="cv-fullName">JOHN DOE</h1>
+                        <div class="cv-contact-item"><strong>Address:</strong> <span id="cv-address">123 Main Street,
+                                City, Country</span></div>
+                        <div class="cv-contact-item"><strong>Tel:</strong> <span id="cv-phone">000-000-0000</span></div>
+                        <div class="cv-contact-item"><strong>Email:</strong> <span id="cv-email"
+                                class="cv-link">johndoe@example.com</span></div>
+                    </div>
+                    <div class="cv-photo-wrapper" id="cv-photo-wrapper" style="display: none;">
+                        <img id="cv-photo" src="" alt="Passport Photo">
+                    </div>
+                </div>
+
+                <div class="cv-section">
+                    <h2 class="cv-section-title">CAREER OBJECTIVE</h2>
+                    <p class="cv-objective" id="cv-objective">To provide quality of service in a challenging environment
+                        with merit and advancement that brings creative thoughts and career development.</p>
+                </div>
+
+                <div class="cv-section">
+                    <h2 class="cv-section-title">BIO DATA</h2>
+                    <div class="bio-data-grid">
+                        <div class="bio-label">Date of Birth:</div>
+                        <div class="bio-value" id="cv-dob">1st January 2000</div>
+                        <div class="bio-label">Gender:</div>
+                        <div class="bio-value" id="cv-gender">Male</div>
+                        <div class="bio-label">Marital Status:</div>
+                        <div class="bio-value" id="cv-marital">Single</div>
+                        <div class="bio-label">State of Origin:</div>
+                        <div class="bio-value" id="cv-stateOrigin">State</div>
+                        <div class="bio-label">Local Government:</div>
+                        <div class="bio-value" id="cv-lga">LGA</div>
+                        <div class="bio-label">Nationality:</div>
+                        <div class="bio-value" id="cv-nationality">Nationality</div>
+                        <div class="bio-label">Language:</div>
+                        <div class="bio-value" id="cv-language">English</div>
+                        <div class="bio-label">Religion:</div>
+                        <div class="bio-value" id="cv-religion">Religion</div>
+                    </div>
+                </div>
+
+                <div class="cv-section">
+                    <h2 class="cv-section-title">EDUCATIONAL BACKGROUND WITH DATES</h2>
+                    <div id="cv-education-list" class="cv-list">
+                        <!-- Dynamic -->
+                    </div>
+                </div>
+
+                <div class="cv-section">
+                    <h2 class="cv-section-title">PERSONAL Skill</h2>
+                    <div id="cv-skill-list" class="cv-list">
+                        <!-- Dynamic -->
+                    </div>
+                </div>
+
+                <div class="cv-section">
+                    <h2 class="cv-section-title">WORKING EXPERIENCE WITH DATE</h2>
+                    <div id="cv-experience-list" class="cv-list">
+                        <!-- Dynamic -->
+                    </div>
+                </div>
+
+                <div class="cv-section">
+                    <h2 class="cv-section-title">REFEREES</h2>
+                    <div id="cv-referee-list" class="cv-referees-grid">
+                        <!-- Dynamic -->
+                    </div>
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <!-- ===================== PAYMENT MODAL ===================== -->
+    <div id="payment-modal" class="modal-overlay">
+        <div class="modal-content">
+
+            <!-- Step Indicator -->
+            <div class="step-indicator">
+                <div class="step-dot active" id="step-dot-1"><span>1</span></div>
+                <div class="step-line"></div>
+                <div class="step-dot" id="step-dot-2"><span>2</span></div>
+            </div>
+
+            <!-- ===== STEP 1: Pay & Notify ===== -->
+            <div id="modal-step-1">
+                <h2><i class="fa-solid fa-university"></i> Bank Transfer Payment</h2>
+                <p>Transfer <strong>&#8358;200</strong> to the account below, then submit your details for verification.
+                </p>
+
+                <div class="bank-details">
+                    <div class="detail-row">
+                        <span><i class="fa-solid fa-building-columns"></i> Bank Name</span>
+                        <strong>Opay</strong>
+                    </div>
+                    <div class="detail-row">
+                        <span><i class="fa-solid fa-hashtag"></i> Account Number</span>
+                        <strong class="acct-number">9052459437</strong>
+                    </div>
+                    <div class="detail-row">
+                        <span><i class="fa-solid fa-user"></i> </span>
+                        <strong>Akinyemi yinka Stephen</strong>
+                    </div>
+                    <div class="detail-row amount-row">
+                        <span><i class="fa-solid fa-naira-sign"></i> Amount</span>
+                        <strong class="amount-highlight">&#8358;200 exactly</strong>
+                    </div>
+                </div>
+
+                <div class="transfer-steps">
+                    <p><i class="fa-solid fa-circle-info"></i> How it works:</p>
+                    <ol>
+                        <li>Transfer exactly <strong>&#8358;200</strong> to the account above</li>
+                        <li>Fill in your details below and click <strong>"I've Paid"</strong></li>
+                        <li>We verify your transfer and send you an <strong>Unlock Code</strong> via WhatsApp</li>
+                        <li>Enter the code on the next screen to <strong>download your CV</strong></li>
+                    </ol>
+                </div>
+
+                <div class="pay-form">
+                    <label>Transaction Reference / ID <span class="req">*</span></label>
+                    <input type="text" id="transfer-ref" placeholder="e.g. TRF2024051600001">
+                    <label>Your Full Name <span class="req">*</span></label>
+                    <input type="text" id="payer-name" placeholder="e.g. John Doe">
+                    <label>Your WhatsApp Number <span class="req">*</span></label>
+                    <input type="tel" id="payer-phone" placeholder="e.g. 08012345678">
+                </div>
+
+                <p class="warning-text"><i class="fa-solid fa-shield-halved"></i> Your details are used only to verify
+                    your payment.</p>
+                <div class="modal-actions">
+                    <button id="cancel-payment-btn" class="btn-secondary"><i class="fa-solid fa-xmark"></i>
+                        Cancel</button>
+                    <button id="confirm-payment-btn" class="btn-primary"><i class="fa-brands fa-whatsapp"></i> I've Paid
+                        &#8212; Notify Us</button>
+                </div>
+            </div>
+
+            <!-- ===== STEP 2: Enter Unlock Code ===== -->
+            <div id="modal-step-2" style="display:none;">
+                <div class="step2-icon"><i class="fa-solid fa-clock"></i></div>
+                <h2>Awaiting Verification</h2>
+                <p class="step2-msg">
+                    Your payment details have been sent to us! We will verify your transfer and send you an
+                    <strong>Unlock Code</strong> on WhatsApp &#8212; usually within a few minutes.
+                </p>
+                <div class="pay-form">
+                    <label>Enter Unlock Code <span class="req">*</span></label>
+                    <input type="text" id="unlock-code-input" placeholder="Enter code sent to your WhatsApp"
+                        class="unlock-input">
+                    <p id="unlock-error"><i class="fa-solid fa-circle-exclamation"></i> Invalid code. Please check the
+                        code we sent to your WhatsApp.</p>
+                </div>
+                <div class="modal-actions">
+                    <button id="back-to-step1-btn" class="btn-secondary"><i class="fa-solid fa-arrow-left"></i>
+                        Back</button>
+                    <button id="unlock-download-btn" class="btn-primary"><i class="fa-solid fa-lock-open"></i> Unlock
+                        &amp; Download CV</button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+    <!-- ========================================================= -->
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- No third-party payment SDK needed for manual bank transfer -->
+    <script src="script.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(err => {
+                    console.log('ServiceWorker registration failed: ', err);
+                });
+            });
+        }
+    </script>
+</body>
+
+</html>
