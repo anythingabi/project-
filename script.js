@@ -1,440 +1,603 @@
-document.addEventListener('DOMContentLoaded', () => {
+(() => {
+  'use strict';
 
-    // --- Static Fields Binding ---
-    const bindings = [
-        { inputId: 'fullName', cvId: 'cv-fullName', defaultText: '' },
-        { inputId: 'address', cvId: 'cv-address', defaultText: '' },
-        { inputId: 'phone', cvId: 'cv-phone', defaultText: '' },
-        { inputId: 'email', cvId: 'cv-email', defaultText: '' },
-        { inputId: 'objective', cvId: 'cv-objective', defaultText: 'To provide quality of service in a challenging environment with merit and advancement that brings creative thoughts and career development.' },
+  /* ------------------------------------------------------------------
+     Elements
+  ------------------------------------------------------------------ */
+  const experience = document.getElementById('experience');
+  const stage = document.getElementById('stage');
+  const lampFrame = document.getElementById('lampFrame');
+  const headSwing = document.getElementById('headSwing');
+  const lightSwing = document.getElementById('lightSwing');
+  const floorGlow = document.getElementById('floorGlow');
+  const cordAssembly = document.getElementById('cordAssembly');
+  const cordLine = document.getElementById('cordLine');
+  const cordShine = document.getElementById('cordShine');
+  const cordHandle = document.getElementById('cordHandle');
+  const cordHit = document.getElementById('cordHit');
+  const cordHitLine = document.getElementById('cordHitLine');
+  const cordHitRing = document.getElementById('cordHitRing');
+  const soundToggle = document.getElementById('soundToggle');
+  const soundLabel = document.getElementById('soundLabel');
+  const liveStatus = document.getElementById('liveStatus');
 
-        // Bio Data
-        { inputId: 'dob', cvId: 'cv-dob', defaultText: '' },
-        { inputId: 'gender', cvId: 'cv-gender', defaultText: '' },
-        { inputId: 'marital', cvId: 'cv-marital', defaultText: '' },
-        { inputId: 'stateOrigin', cvId: 'cv-stateOrigin', defaultText: '' },
-        { inputId: 'lga', cvId: 'cv-lga', defaultText: '' },
-        { inputId: 'nationality', cvId: 'cv-nationality', defaultText: '' },
-        { inputId: 'language', cvId: 'cv-language', defaultText: '' },
-        { inputId: 'religion', cvId: 'cv-religion', defaultText: '' }
-    ];
+  /* ------------------------------------------------------------------
+     Geometry and physics constants (SVG user units / seconds)
+  ------------------------------------------------------------------ */
+  const PIVOT = { x: 144, y: 433 };       // elbow joint
+  const ANCHOR = { x: 307, y: 151 };      // cord attachment under the shade
+  const REST_LENGTH = 101;                 // anchor to handle centre
+  const PULL_THRESHOLD = 46;               // switch clicks at this pull distance
+  const MAX_PULL = 124;
+  const MAX_SIDE = 64;
 
-    bindings.forEach(binding => {
-        const inputElement = document.getElementById(binding.inputId);
-        const cvElement = document.getElementById(binding.cvId);
+  const GRAVITY_OVER_LENGTH = 12.2;        // pendulum stiffness (rad/s^2)
+  const SWING_DAMPING = 1.02;              // energy loss per second
+  const SWING_IMPULSE = 0.5;               // rad/s added on each switch pull
+  const MAX_ANGLE = 0.2;                   // ~11.5 degrees
+  const MAX_OMEGA = 2.2;
 
-        if (inputElement && cvElement) {
-            inputElement.addEventListener('input', (e) => {
-                const value = e.target.value.trim();
-                cvElement.textContent = value || binding.defaultText;
-            });
+  const CORD_LAG_RATIO = 0.62;             // trailing angle of cord relative to head
+  const CORD_SWAY_STIFFNESS = 58;
+  const CORD_SWAY_DAMPING = 6.5;
+  const CORD_SWAY_MAX = 16;
+
+  const HANDLE_STIFFNESS_X = 118;
+  const HANDLE_DAMPING_X = 9.6;
+  const HANDLE_STIFFNESS_Y = 150;
+  const HANDLE_DAMPING_Y = 22;             // nearly critical: cord snaps back, not compress
+
+  const AUTO_PULL_DISTANCE = 68;
+  const AUTO_PULL_RISE = 0.13;             // seconds
+  const AUTO_PULL_HOLD = 0.23;             // seconds until spring release
+
+  const reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let reduceMotion = reduceMotionQuery.matches;
+  if (typeof reduceMotionQuery.addEventListener === 'function') {
+    reduceMotionQuery.addEventListener('change', (event) => {
+      reduceMotion = event.matches;
+    });
+  }
+
+  /* ------------------------------------------------------------------
+     State
+  ------------------------------------------------------------------ */
+  const state = {
+    on: true,
+    soundOn: false,
+    // Lamp head pendulum
+    theta: 0,        // radians, clockwise positive
+    omega: 0,        // rad/s
+    // Extra rotation of the cord relative to the head
+    sway: 0,         // degrees
+    swayVel: 0,      // deg/s
+    // Elastic cord / handle offsets
+    offsetX: 0,
+    offsetY: 0,
+    velX: 0,
+    velY: 0,
+    // Drag gesture
+    dragging: false,
+    pointerId: null,
+    grabX: 0,
+    grabY: 0,
+    toggledThisGesture: false,
+    downX: 0,
+    downY: 0,
+    downTime: 0,
+    moved: 0,
+    lastLocalX: 0,
+    lastLocalY: 0,
+    lastLocalTime: 0,
+    pullVelX: 0,
+    pullVelY: 0,
+    // Tap / keyboard synthetic pull
+    autoPull: null,
+    // Direction of the next default swing
+    nextSwingDir: 1,
+  };
+
+  /* ------------------------------------------------------------------
+     Helpers
+  ------------------------------------------------------------------ */
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+  function fitLamp() {
+    const availableWidth = stage.clientWidth;
+    const availableHeight = stage.clientHeight;
+    if (availableWidth <= 0 || availableHeight <= 0) return;
+
+    const ratio = 480 / 860;
+    const width = Math.min(availableWidth, availableHeight * ratio);
+    lampFrame.style.width = `${width}px`;
+    lampFrame.style.height = `${width / ratio}px`;
+  }
+
+  fitLamp();
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(fitLamp).observe(stage);
+  } else {
+    window.addEventListener('resize', fitLamp);
+  }
+
+  /* ------------------------------------------------------------------
+     Click sound (Web Audio, off by default)
+  ------------------------------------------------------------------ */
+  let audioContext = null;
+
+  function getAudioContext() {
+    const AudioCtor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtor) return null;
+    if (!audioContext) {
+      try {
+        audioContext = new AudioCtor();
+      } catch (error) {
+        return null;
+      }
+    }
+    if (audioContext.state === 'suspended') {
+      audioContext.resume().catch(() => {});
+    }
+    return audioContext;
+  }
+
+  function playClick() {
+    if (!state.soundOn) return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    try {
+      const t0 = ctx.currentTime + 0.006;
+
+      // 1. Short mechanical noise transient
+      const noiseLength = Math.floor(ctx.sampleRate * 0.05);
+      const noiseBuffer = ctx.createBuffer(1, noiseLength, ctx.sampleRate);
+      const noiseData = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < noiseLength; i += 1) {
+        const decay = 1 - i / noiseLength;
+        noiseData[i] = (Math.random() * 2 - 1) * decay * decay * decay;
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = noiseBuffer;
+      const noiseFilter = ctx.createBiquadFilter();
+      noiseFilter.type = 'bandpass';
+      noiseFilter.frequency.value = 2100;
+      noiseFilter.Q.value = 0.9;
+      const noiseGain = ctx.createGain();
+      noiseGain.gain.setValueAtTime(0.0001, t0);
+      noiseGain.gain.exponentialRampToValueAtTime(0.16, t0 + 0.003);
+      noiseGain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.042);
+      noise.connect(noiseFilter).connect(noiseGain).connect(ctx.destination);
+      noise.start(t0);
+      noise.stop(t0 + 0.06);
+
+      // 2. Tiny metallic spring ping
+      const ping = ctx.createOscillator();
+      ping.type = 'triangle';
+      ping.frequency.setValueAtTime(1680, t0);
+      ping.frequency.exponentialRampToValueAtTime(820, t0 + 0.05);
+      const pingGain = ctx.createGain();
+      pingGain.gain.setValueAtTime(0.0001, t0);
+      pingGain.gain.exponentialRampToValueAtTime(0.05, t0 + 0.004);
+      pingGain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.075);
+      ping.connect(pingGain).connect(ctx.destination);
+      ping.start(t0);
+      ping.stop(t0 + 0.09);
+
+      // 3. Low pull-switch body
+      const thock = ctx.createOscillator();
+      thock.type = 'sine';
+      thock.frequency.setValueAtTime(165, t0);
+      thock.frequency.exponentialRampToValueAtTime(92, t0 + 0.055);
+      const thockGain = ctx.createGain();
+      thockGain.gain.setValueAtTime(0.0001, t0);
+      thockGain.gain.exponentialRampToValueAtTime(0.07, t0 + 0.004);
+      thockGain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.07);
+      thock.connect(thockGain).connect(ctx.destination);
+      thock.start(t0);
+      thock.stop(t0 + 0.08);
+    } catch (error) {
+      // Sound is an enhancement only; never interrupt the light switch.
+    }
+  }
+
+  soundToggle.addEventListener('click', () => {
+    state.soundOn = !state.soundOn;
+    soundToggle.setAttribute('aria-pressed', String(state.soundOn));
+    soundLabel.textContent = state.soundOn ? 'Sound on' : 'Sound off';
+    if (state.soundOn) {
+      getAudioContext();
+      playClick();
+    }
+  });
+
+  /* ------------------------------------------------------------------
+     Light state and swing
+  ------------------------------------------------------------------ */
+  function triggerSwing(direction) {
+    if (reduceMotion) {
+      state.theta = 0;
+      state.omega = 0;
+      state.sway = 0;
+      state.swayVel = 0;
+      return;
+    }
+
+    let dir = Number.isFinite(direction) ? Math.sign(direction) : 0;
+    if (dir === 0) {
+      dir = state.nextSwingDir;
+      state.nextSwingDir *= -1;
+    }
+
+    state.omega = clamp(state.omega + dir * SWING_IMPULSE, -MAX_OMEGA, MAX_OMEGA);
+    state.swayVel += -dir * 24;
+  }
+
+  function setLight(on, options = {}) {
+    if (state.on === on) return;
+    state.on = on;
+
+    experience.classList.toggle('is-on', on);
+    experience.classList.toggle('is-off', !on);
+    experience.dataset.light = on ? 'on' : 'off';
+
+    cordHit.setAttribute(
+      'aria-label',
+      on ? 'Pull the cord to switch the light off' : 'Pull the cord to switch the light on'
+    );
+    liveStatus.textContent = on ? 'Light switched on' : 'Light switched off';
+
+    playClick();
+    triggerSwing(options.direction);
+  }
+
+  /* ------------------------------------------------------------------
+     Drag handling
+  ------------------------------------------------------------------ */
+  function toCordLocal(clientX, clientY) {
+    const matrix = cordAssembly.getScreenCTM();
+    if (!matrix) return null;
+    const point = new DOMPoint(clientX, clientY).matrixTransform(matrix.inverse());
+    return { x: point.x, y: point.y };
+  }
+
+  function checkPullThreshold() {
+    if (state.toggledThisGesture || state.offsetY < PULL_THRESHOLD) return;
+    state.toggledThisGesture = true;
+
+    // Pulling the cord sideways sends the lamp head that way.
+    // A straight downward pull alternates its swing for a natural rhythm.
+    const direction = Math.abs(state.offsetX) > 9 ? Math.sign(state.offsetX) : 0;
+    setLight(!state.on, { direction });
+  }
+
+  function startAutoPull() {
+    if (state.dragging) return;
+    state.autoPull = { start: performance.now() };
+    state.toggledThisGesture = false;
+    state.offsetX = 0;
+    state.velX = 0;
+    state.velY = 0;
+    state.pullVelX = 0;
+    state.pullVelY = 0;
+  }
+
+  function onPointerDown(event) {
+    if (state.dragging) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+
+    const local = toCordLocal(event.clientX, event.clientY);
+    if (!local) return;
+
+    event.preventDefault();
+    state.autoPull = null;
+
+    // A pointer drag should not keep the keyboard focus ring around the handle.
+    if (document.activeElement === cordHit) {
+      cordHit.blur();
+    }
+
+    state.dragging = true;
+    state.pointerId = event.pointerId;
+    state.grabX = local.x - state.offsetX;
+    state.grabY = local.y - (REST_LENGTH + state.offsetY);
+    state.toggledThisGesture = false;
+    state.downX = event.clientX;
+    state.downY = event.clientY;
+    state.downTime = performance.now();
+    state.moved = 0;
+    state.lastLocalX = local.x;
+    state.lastLocalY = local.y;
+    state.lastLocalTime = performance.now();
+    state.pullVelX = 0;
+    state.pullVelY = 0;
+
+    try {
+      cordHit.setPointerCapture(event.pointerId);
+    } catch (error) {
+      // Pointer capture is not available in some older browsers.
+    }
+
+    experience.classList.add('is-dragging');
+  }
+
+  function onPointerMove(event) {
+    if (!state.dragging || event.pointerId !== state.pointerId) return;
+
+    const local = toCordLocal(event.clientX, event.clientY);
+    if (!local) return;
+    event.preventDefault();
+
+    const now = performance.now();
+    const nextX = local.x - state.grabX;
+    const nextY = local.y - state.grabY - REST_LENGTH;
+
+    state.offsetX = clamp(nextX, -MAX_SIDE, MAX_SIDE);
+    state.offsetY = clamp(nextY, 0, MAX_PULL);
+
+    state.moved = Math.max(
+      state.moved,
+      Math.hypot(event.clientX - state.downX, event.clientY - state.downY)
+    );
+
+    const dt = Math.max(0.004, (now - state.lastLocalTime) / 1000);
+    const instantVelX = (local.x - state.lastLocalX) / dt;
+    const instantVelY = (local.y - state.lastLocalY) / dt;
+    state.pullVelX = state.pullVelX * 0.55 + instantVelX * 0.45;
+    state.pullVelY = state.pullVelY * 0.55 + instantVelY * 0.45;
+    state.lastLocalX = local.x;
+    state.lastLocalY = local.y;
+    state.lastLocalTime = now;
+
+    checkPullThreshold();
+  }
+
+  function finishDrag(event, cancelled = false) {
+    if (!state.dragging) return;
+    if (event && event.pointerId !== undefined && event.pointerId !== state.pointerId) return;
+
+    const pointerId = state.pointerId;
+    const duration = performance.now() - state.downTime;
+    const wasTap = !cancelled && !state.toggledThisGesture && state.moved < 7 && duration < 420;
+
+    state.dragging = false;
+    state.pointerId = null;
+    experience.classList.remove('is-dragging');
+
+    if (event && pointerId !== null) {
+      try {
+        if (cordHit.hasPointerCapture(pointerId)) {
+          cordHit.releasePointerCapture(pointerId);
         }
-    });
-
-    // --- Customization Handlers ---
-    // Photo Upload
-    const photoUpload = document.getElementById('photo-upload');
-    const cvPhotoWrapper = document.getElementById('cv-photo-wrapper');
-    const cvPhoto = document.getElementById('cv-photo');
-
-    if (photoUpload && cvPhotoWrapper && cvPhoto) {
-        photoUpload.addEventListener('change', (e) => {
-            const file = e.target.files[0];
-            if (file) {
-                const reader = new FileReader();
-                reader.onload = function (event) {
-                    cvPhoto.src = event.target.result;
-                    cvPhotoWrapper.style.display = 'block';
-                }
-                reader.readAsDataURL(file);
-            } else {
-                cvPhotoWrapper.style.display = 'none';
-                cvPhoto.src = '';
-            }
-        });
+      } catch (error) {
+        // Ignore capture release failures.
+      }
     }
 
-    // Font Switcher
-    const fontSelector = document.getElementById('font-selector');
-    if (fontSelector) {
-        fontSelector.addEventListener('change', (e) => {
-            document.documentElement.style.setProperty('--font-cv', e.target.value);
-        });
+    if (wasTap) {
+      // A tap is treated as a small automatic pull of the cord.
+      state.velX = 0;
+      state.velY = 0;
+      startAutoPull();
+      return;
     }
 
-    // Theme Color
-    const colorBtns = document.querySelectorAll('.color-btn');
-    colorBtns.forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            colorBtns.forEach(b => b.classList.remove('active'));
-            e.target.classList.add('active');
-            document.documentElement.style.setProperty('--cv-theme-color', e.target.dataset.color);
-        });
-    });
+    if (cancelled) {
+      state.velX = 0;
+      state.velY = 0;
+    }
+  }
 
-    // --- Dynamic Sections ---
+  cordHit.addEventListener('pointerdown', onPointerDown);
+  cordHit.addEventListener('pointermove', onPointerMove);
+  cordHit.addEventListener('pointerup', (event) => finishDrag(event, false));
+  cordHit.addEventListener('pointercancel', (event) => finishDrag(event, true));
+  cordHit.addEventListener('lostpointercapture', (event) => finishDrag(event, true));
+  cordHit.addEventListener('contextmenu', (event) => event.preventDefault());
 
-    let idCounter = 100;
-    function generateId() { return idCounter++; }
+  window.addEventListener('blur', () => {
+    if (state.dragging) finishDrag(null, true);
+  });
 
-    // State
-    let educationData = [
-        { id: generateId(), school: '', date: '', label: 'Primary School' },
-        { id: generateId(), school: '', date: '', label: 'Secondary School' },
-        { id: generateId(), school: '', date: '', label: 'University' }
-    ];
-    let skillData = [
-        { id: generateId(), name: '', label: 'Skill 1' }
-    ];
-    let experienceData = [
-        { id: generateId(), company: '', role: '', date: '', label: 'Experience 1' }
-    ];
-    let refereeData = [
-        { id: generateId(), name: '', tel: '', label: 'Referee 1' },
-        { id: generateId(), name: '', tel: '', label: 'Referee 2' }
-    ];
+  cordHit.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
+      event.preventDefault();
+      if (!event.repeat) startAutoPull();
+    }
+  });
 
-    // ============================================================
-    // KEY FIX: render = rebuild form only (on add/remove)
-    //          updateCV = refresh CV preview only (on typing)
-    // This prevents input fields from losing focus on each keystroke.
-    // ============================================================
+  /* ------------------------------------------------------------------
+     Physics
+  ------------------------------------------------------------------ */
+  function updateAutoPull(now) {
+    const autoPull = state.autoPull;
+    if (!autoPull) return;
 
-    // -- EDUCATION --
-    function renderEducation() {
-        const formList = document.getElementById('education-list');
-        formList.innerHTML = '';
-        educationData.forEach((item, index) => {
-            const div = document.createElement('div');
-            div.className = 'dynamic-item';
-            div.innerHTML = `
-                <div class="item-header">
-                    <h4>${item.label || 'School ' + (index + 1)}</h4>
-                    <button class="btn-danger" data-remove-edu="${item.id}"><i class="fa-solid fa-trash"></i></button>
-                </div>
-                <div class="input-row">
-                    <div class="input-group"><label>School Name</label>
-                        <input type="text" data-id="${item.id}" data-field="school" placeholder="e.g. University of Lagos" value="${item.school}">
-                    </div>
-                    <div class="input-group"><label>Dates</label>
-                        <input type="text" data-id="${item.id}" data-field="date" placeholder="e.g. 2015 - 2019" value="${item.date}">
-                    </div>
-                </div>`;
-            div.querySelectorAll('input').forEach(inp => {
-                inp.addEventListener('input', e => {
-                    const x = educationData.find(d => d.id == e.target.dataset.id);
-                    if (x) { x[e.target.dataset.field] = e.target.value; updateCVEducation(); }
-                });
-            });
-            div.querySelector('[data-remove-edu]').addEventListener('click', e => {
-                const id = parseInt(e.currentTarget.dataset.removeEdu);
-                educationData = educationData.filter(d => d.id !== id);
-                renderEducation();
-            });
-            formList.appendChild(div);
-        });
-        updateCVEducation();
+    const elapsed = (now - autoPull.start) / 1000;
+
+    if (elapsed >= AUTO_PULL_HOLD) {
+      // Let the spring snap the cord back from its current extension.
+      state.autoPull = null;
+      state.velX = 0;
+      state.velY = 0;
+      return;
     }
 
-    function updateCVEducation() {
-        const cvList = document.getElementById('cv-education-list');
-        cvList.innerHTML = '';
-        educationData.forEach(item => {
-            cvList.innerHTML += `<div class="list-item"><span class="list-item-left">${item.school}</span><span class="list-item-right">${item.date}</span></div>`;
-        });
+    if (elapsed < AUTO_PULL_RISE) {
+      const t = clamp(elapsed / AUTO_PULL_RISE, 0, 1);
+      const smooth = t * t * (3 - 2 * t);
+      state.offsetY = AUTO_PULL_DISTANCE * smooth;
+    } else {
+      state.offsetY = AUTO_PULL_DISTANCE;
     }
+    state.offsetX = 0;
 
-    // -- PERSONAL SKILL --
-    function renderSkill() {
-        const formList = document.getElementById('skill-list');
-        formList.innerHTML = '';
-        skillData.forEach((item, index) => {
-            const div = document.createElement('div');
-            div.className = 'dynamic-item';
-            div.innerHTML = `
-                <div class="item-header">
-                    <h4>${item.label || 'Skill ' + (index + 1)}</h4>
-                    <button class="btn-danger" data-remove-skill="${item.id}"><i class="fa-solid fa-trash"></i></button>
-                </div>
-                <div class="input-row">
-                    <div class="input-group"><label>Skill</label>
-                        <input type="text" data-id="${item.id}" data-field="name" placeholder="e.g. Honesty" value="${item.name}">
-                    </div>
-                </div>`;
-            div.querySelectorAll('input').forEach(inp => {
-                inp.addEventListener('input', e => {
-                    const x = skillData.find(d => d.id == e.target.dataset.id);
-                    if (x) { x[e.target.dataset.field] = e.target.value; updateCVSkill(); }
-                });
-            });
-            div.querySelector('[data-remove-skill]').addEventListener('click', e => {
-                const id = parseInt(e.currentTarget.dataset.removeSkill);
-                skillData = skillData.filter(d => d.id !== id);
-                renderSkill();
-            });
-            formList.appendChild(div);
-        });
-        updateCVSkill();
-    }
+    checkPullThreshold();
+  }
 
-    function updateCVSkill() {
-        const cvList = document.getElementById('cv-skill-list');
-        cvList.innerHTML = '';
-        skillData.forEach(item => {
-            cvList.innerHTML += `<div class="list-item" style="padding-left:20px;"><span><i class="fa-solid fa-caret-right" style="font-size:0.8em;margin-right:8px;"></i>${item.name}</span></div>`;
-        });
-    }
+  function stepPhysics(dt) {
+    const subSteps = Math.max(1, Math.ceil(dt / (1 / 120)));
+    const h = dt / subSteps;
+    const springActive = !state.dragging && !state.autoPull;
 
-    // -- EXPERIENCE --
-    function renderExperience() {
-        const formList = document.getElementById('experience-list');
-        formList.innerHTML = '';
-        experienceData.forEach((item, index) => {
-            const div = document.createElement('div');
-            div.className = 'dynamic-item';
-            div.innerHTML = `
-                <div class="item-header">
-                    <h4>${item.label || 'Experience ' + (index + 1)}</h4>
-                    <button class="btn-danger" data-remove-exp="${item.id}"><i class="fa-solid fa-trash"></i></button>
-                </div>
-                <div class="input-row">
-                    <div class="input-group"><label>Company Name</label>
-                        <input type="text" data-id="${item.id}" data-field="company" placeholder="e.g. Tech Corp" value="${item.company}">
-                    </div>
-                    <div class="input-group"><label>Role</label>
-                        <input type="text" data-id="${item.id}" data-field="role" placeholder="e.g. Software Engineer" value="${item.role}">
-                    </div>
-                    <div class="input-group"><label>Date</label>
-                        <input type="text" data-id="${item.id}" data-field="date" placeholder="e.g. 2020 - Present" value="${item.date}">
-                    </div>
-                </div>`;
-            div.querySelectorAll('input').forEach(inp => {
-                inp.addEventListener('input', e => {
-                    const x = experienceData.find(d => d.id == e.target.dataset.id);
-                    if (x) { x[e.target.dataset.field] = e.target.value; updateCVExperience(); }
-                });
-            });
-            div.querySelector('[data-remove-exp]').addEventListener('click', e => {
-                const id = parseInt(e.currentTarget.dataset.removeExp);
-                experienceData = experienceData.filter(d => d.id !== id);
-                renderExperience();
-            });
-            formList.appendChild(div);
-        });
-        updateCVExperience();
-    }
+    for (let i = 0; i < subSteps; i += 1) {
+      // 1. Lamp head: damped pendulum around the elbow.
+      if (!reduceMotion) {
+        const angularAcceleration =
+          -GRAVITY_OVER_LENGTH * Math.sin(state.theta) -
+          SWING_DAMPING * state.omega;
+        state.omega += angularAcceleration * h;
+        state.theta += state.omega * h;
 
-    function updateCVExperience() {
-        const cvList = document.getElementById('cv-experience-list');
-        cvList.innerHTML = '';
-        experienceData.forEach(item => {
-            cvList.innerHTML += `<div class="exp-item"><span class="exp-company">${item.company}</span><span class="exp-role">${item.role}</span><span class="exp-date">${item.date}</span></div>`;
-        });
-    }
-
-    // -- REFEREE --
-    function renderReferee() {
-        const formList = document.getElementById('referee-list');
-        formList.innerHTML = '';
-        refereeData.forEach((item, index) => {
-            const div = document.createElement('div');
-            div.className = 'dynamic-item';
-            div.innerHTML = `
-                <div class="item-header">
-                    <h4>${item.label || 'Referee ' + (index + 1)}</h4>
-                    <button class="btn-danger" data-remove-ref="${item.id}"><i class="fa-solid fa-trash"></i></button>
-                </div>
-                <div class="input-row">
-                    <div class="input-group"><label>Name</label>
-                        <input type="text" data-id="${item.id}" data-field="name" placeholder="e.g. Mr. John Smith" value="${item.name}">
-                    </div>
-                    <div class="input-group"><label>Tel</label>
-                        <input type="text" data-id="${item.id}" data-field="tel" placeholder="e.g. 08012345678" value="${item.tel}">
-                    </div>
-                </div>`;
-            div.querySelectorAll('input').forEach(inp => {
-                inp.addEventListener('input', e => {
-                    const x = refereeData.find(d => d.id == e.target.dataset.id);
-                    if (x) { x[e.target.dataset.field] = e.target.value; updateCVReferee(); }
-                });
-            });
-            div.querySelector('[data-remove-ref]').addEventListener('click', e => {
-                const id = parseInt(e.currentTarget.dataset.removeRef);
-                refereeData = refereeData.filter(d => d.id !== id);
-                renderReferee();
-            });
-            formList.appendChild(div);
-        });
-        updateCVReferee();
-    }
-
-    function updateCVReferee() {
-        const cvList = document.getElementById('cv-referee-list');
-        cvList.innerHTML = '';
-        refereeData.forEach(item => {
-            cvList.innerHTML += `<div class="referee-box"><span class="ref-name">${item.name}</span><span class="ref-tel"><strong>Tel:</strong> ${item.tel}</span></div>`;
-        });
-    }
-
-    // Add Buttons
-    document.getElementById('add-education-btn').addEventListener('click', () => {
-        educationData.push({ id: generateId(), school: '', date: '' });
-        renderEducation();
-    });
-    document.getElementById('add-skill-btn').addEventListener('click', () => {
-        skillData.push({ id: generateId(), name: '' });
-        renderSkill();
-    });
-    document.getElementById('add-experience-btn').addEventListener('click', () => {
-        experienceData.push({ id: generateId(), company: '', role: '', date: '' });
-        renderExperience();
-    });
-    document.getElementById('add-referee-btn').addEventListener('click', () => {
-        refereeData.push({ id: generateId(), name: '', tel: '' });
-        renderReferee();
-    });
-
-    // Initial render
-    renderEducation();
-    renderSkill();
-    renderExperience();
-    renderReferee();
-
-    // ============================================================
-    // PAYMENT GATE — 2-Step Manual Bank Transfer System
-    // IMPORTANT: Change UNLOCK_CODE to your own secret word.
-    // Only share this code with customers AFTER verifying payment.
-    // ============================================================
-    const UNLOCK_CODE = 'CV2024'; // ← Change this to your secret code
-    const YOUR_WHATSAPP = '2349052459437'; // ← Replace with your WhatsApp number (with country code, no +)
-
-    const modal = document.getElementById('payment-modal');
-    const downloadBtn = document.getElementById('download-pdf-btn');
-    const cancelBtn = document.getElementById('cancel-payment-btn');
-    const confirmBtn = document.getElementById('confirm-payment-btn');
-    const step1 = document.getElementById('modal-step-1');
-    const step2 = document.getElementById('modal-step-2');
-    const stepDot1 = document.getElementById('step-dot-1');
-    const stepDot2 = document.getElementById('step-dot-2');
-    const backBtn = document.getElementById('back-to-step1-btn');
-    const unlockBtn = document.getElementById('unlock-download-btn');
-    const unlockError = document.getElementById('unlock-error');
-
-    // Open modal
-    downloadBtn.addEventListener('click', () => {
-        goToStep(1);
-        modal.classList.add('active');
-    });
-
-    // Cancel / close
-    cancelBtn.addEventListener('click', () => {
-        modal.classList.remove('active');
-    });
-
-    // Back to step 1
-    backBtn.addEventListener('click', () => {
-        goToStep(1);
-    });
-
-    // Close modal when clicking the dark overlay (outside the box)
-    modal.addEventListener('click', (e) => {
-        if (e.target === modal) modal.classList.remove('active');
-    });
-
-    // STEP 1 — "I've Paid" button: validate inputs then open WhatsApp
-    confirmBtn.addEventListener('click', () => {
-        const ref = document.getElementById('transfer-ref').value.trim();
-        const name = document.getElementById('payer-name').value.trim();
-        const phone = document.getElementById('payer-phone').value.trim();
-
-        if (!ref) {
-            shakeInput('transfer-ref');
-            return;
-        }
-        if (!name) {
-            shakeInput('payer-name');
-            return;
-        }
-        if (!phone) {
-            shakeInput('payer-phone');
-            return;
+        if (state.theta > MAX_ANGLE) {
+          state.theta = MAX_ANGLE;
+          if (state.omega > 0) state.omega *= -0.32;
+        } else if (state.theta < -MAX_ANGLE) {
+          state.theta = -MAX_ANGLE;
+          if (state.omega < 0) state.omega *= -0.32;
         }
 
-        // Build WhatsApp message with customer's details
-        const message =
-            `Hello! I just paid ₦200 for a CV download.\n\n` +
-            `*Name:* ${name}\n` +
-            `*WhatsApp:* ${phone}\n` +
-            `*Transfer Ref:* ${ref}\n\n` +
-            `Please verify and send me the unlock code. Thank you!`;
-
-        const waURL = `https://wa.me/${YOUR_WHATSAPP}?text=${encodeURIComponent(message)}`;
-
-        // Open WhatsApp in a new tab
-        window.open(waURL, '_blank');
-
-        // Move to step 2
-        goToStep(2);
-    });
-
-    // STEP 2 — Check unlock code and download
-    unlockBtn.addEventListener('click', () => {
-        const entered = document.getElementById('unlock-code-input').value.trim().toUpperCase();
-        const correct = UNLOCK_CODE.toUpperCase();
-
-        if (entered === correct) {
-            unlockError.style.display = 'none';
-            modal.classList.remove('active');
-            setTimeout(() => {
-                downloadCV();
-            }, 400);
-        } else {
-            unlockError.style.display = 'block';
-            shakeInput('unlock-code-input');
+        if (Math.abs(state.theta) < 0.0002 && Math.abs(state.omega) < 0.0008) {
+          state.theta = 0;
+          state.omega = 0;
         }
-    });
+      }
 
-    // Allow pressing Enter on unlock code input
-    document.getElementById('unlock-code-input').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') unlockBtn.click();
-    });
+      // 2. Cord lags behind the moving head, then settles.
+      if (!reduceMotion) {
+        const thetaDegrees = (state.theta * 180) / Math.PI;
+        const swayTarget = -CORD_LAG_RATIO * thetaDegrees;
+        const swayAcceleration =
+          -CORD_SWAY_STIFFNESS * (state.sway - swayTarget) -
+          CORD_SWAY_DAMPING * state.swayVel;
+        state.swayVel += swayAcceleration * h;
+        state.sway += state.swayVel * h;
 
-    // Helper: switch between step 1 and step 2
-    function goToStep(n) {
-        if (n === 1) {
-            step1.style.display = 'block';
-            step2.style.display = 'none';
-            stepDot1.classList.add('active');
-            stepDot2.classList.remove('active');
-            unlockError.style.display = 'none';
-            document.getElementById('unlock-code-input').value = '';
-        } else {
-            step1.style.display = 'none';
-            step2.style.display = 'block';
-            stepDot1.classList.remove('active');
-            stepDot2.classList.add('active');
-            setTimeout(() => document.getElementById('unlock-code-input').focus(), 300);
+        if (state.sway > CORD_SWAY_MAX) {
+          state.sway = CORD_SWAY_MAX;
+          if (state.swayVel > 0) state.swayVel = 0;
+        } else if (state.sway < -CORD_SWAY_MAX) {
+          state.sway = -CORD_SWAY_MAX;
+          if (state.swayVel < 0) state.swayVel = 0;
         }
+
+        if (Math.abs(state.sway) < 0.002 && Math.abs(state.swayVel) < 0.01) {
+          state.sway = 0;
+          state.swayVel = 0;
+        }
+      }
+
+      // 3. Elastic handle offsets: sideways bob and vertical snap-back.
+      if (springActive) {
+        const accelX = -HANDLE_STIFFNESS_X * state.offsetX - HANDLE_DAMPING_X * state.velX;
+        const accelY = -HANDLE_STIFFNESS_Y * state.offsetY - HANDLE_DAMPING_Y * state.velY;
+        state.velX += accelX * h;
+        state.offsetX += state.velX * h;
+        state.velY += accelY * h;
+        state.offsetY += state.velY * h;
+
+        if (state.offsetX > MAX_SIDE) {
+          state.offsetX = MAX_SIDE;
+          state.velX *= -0.25;
+        } else if (state.offsetX < -MAX_SIDE) {
+          state.offsetX = -MAX_SIDE;
+          state.velX *= -0.25;
+        }
+
+        if (state.offsetY < 0) {
+          state.offsetY = 0;
+          if (state.velY < 0) state.velY = 0;
+        } else if (state.offsetY > MAX_PULL) {
+          state.offsetY = MAX_PULL;
+          state.velY *= -0.2;
+        }
+
+        if (Math.abs(state.offsetX) < 0.015 && Math.abs(state.velX) < 0.04) {
+          state.offsetX = 0;
+          state.velX = 0;
+        }
+        if (Math.abs(state.offsetY) < 0.015 && Math.abs(state.velY) < 0.04) {
+          state.offsetY = 0;
+          state.velY = 0;
+        }
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------
+     Render
+  ------------------------------------------------------------------ */
+  function render() {
+    const thetaDegrees = (state.theta * 180) / Math.PI;
+    const headTransform = `rotate(${thetaDegrees.toFixed(3)} ${PIVOT.x} ${PIVOT.y})`;
+
+    headSwing.setAttribute('transform', headTransform);
+    lightSwing.setAttribute('transform', headTransform);
+    floorGlow.setAttribute('transform', `translate(${(thetaDegrees * 1.35).toFixed(2)} 0)`);
+
+    const sway = clamp(state.sway, -CORD_SWAY_MAX, CORD_SWAY_MAX);
+    cordAssembly.setAttribute(
+      'transform',
+      `translate(${ANCHOR.x} ${ANCHOR.y}) rotate(${sway.toFixed(3)})`
+    );
+
+    const handleX = state.offsetX;
+    const handleY = REST_LENGTH + state.offsetY;
+    const x = handleX.toFixed(2);
+    const y = handleY.toFixed(2);
+
+    cordHandle.setAttribute('transform', `translate(${x} ${y})`);
+    cordLine.setAttribute('x2', x);
+    cordLine.setAttribute('y2', y);
+    cordShine.setAttribute('x2', (handleX - 0.7).toFixed(2));
+    cordShine.setAttribute('y2', (handleY - 0.8).toFixed(2));
+
+    // The cord gets slightly thinner as it stretches.
+    const stretch = clamp(state.offsetY / MAX_PULL, 0, 1);
+    cordLine.style.strokeWidth = (2.8 - stretch * 0.55).toFixed(2);
+
+    cordHitLine.setAttribute('x2', x);
+    cordHitLine.setAttribute('y2', y);
+    cordHitRing.setAttribute('cx', x);
+    cordHitRing.setAttribute('cy', y);
+  }
+
+  function isMoving() {
+    return (
+      state.dragging ||
+      state.autoPull !== null ||
+      Math.abs(state.theta) > 0.0002 ||
+      Math.abs(state.omega) > 0.0008 ||
+      Math.abs(state.sway) > 0.002 ||
+      Math.abs(state.swayVel) > 0.01 ||
+      Math.abs(state.offsetX) > 0.015 ||
+      Math.abs(state.velX) > 0.04 ||
+      Math.abs(state.offsetY) > 0.015 ||
+      Math.abs(state.velY) > 0.04
+    );
+  }
+
+  let lastFrameTime = performance.now();
+  let needsRender = true;
+
+  function frame(now) {
+    const dt = Math.min(0.034, Math.max(0, (now - lastFrameTime) / 1000));
+    lastFrameTime = now;
+
+    updateAutoPull(now);
+    if (dt > 0) stepPhysics(dt);
+
+    if (needsRender || isMoving()) {
+      render();
+      needsRender = false;
     }
 
-    // Helper: shake an input to signal validation error
-    function shakeInput(id) {
-        const el = document.getElementById(id);
-        el.classList.add('input-shake');
-        el.focus();
-        setTimeout(() => el.classList.remove('input-shake'), 500);
-    }
+    requestAnimationFrame(frame);
+  }
 
-    function downloadCV() {
-        const cvElement = document.getElementById('cv-preview');
-        const opt = {
-            margin: 0,
-            filename: 'My_CV.pdf',
-            image: { type: 'jpeg', quality: 0.98 },
-            html2canvas: { scale: 2, useCORS: true },
-            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-        };
-        html2pdf().set(opt).from(cvElement).save();
-    }
-
-});
+  /* ------------------------------------------------------------------
+     Initial paint
+  ------------------------------------------------------------------ */
+  render();
+  requestAnimationFrame(frame);
+})();
