@@ -206,7 +206,8 @@ export function SignUp() {
   const navigate = useNavigate();
   const { session, loading: authLoading } = useAuth();
   const [catalog, setCatalog] = useState({ faculties: [], departments: [], programmes: [] });
-  const [catalogError, setCatalogError] = useState(null);
+  const [catalogNotice, setCatalogNotice] = useState(null);
+  const [catalogLoading, setCatalogLoading] = useState(true);
   const [form, setForm] = useState({
     full_name: '',
     email: '',
@@ -228,7 +229,13 @@ export function SignUp() {
   }, [authLoading, session, done, navigate]);
 
   useEffect(() => {
-    if (!supabase) return undefined;
+    if (!supabase) {
+      setCatalogLoading(false);
+      setCatalogNotice(
+        'Faculties, departments and programmes are not available right now. This site is not connected to the school database yet.'
+      );
+      return undefined;
+    }
     let alive = true;
     (async () => {
       try {
@@ -240,13 +247,23 @@ export function SignUp() {
         if (!alive) return;
         const firstError = faculties.error || departments.error || programmes.error;
         if (firstError) throw firstError;
-        setCatalog({
+        const next = {
           faculties: faculties.data || [],
           departments: departments.data || [],
           programmes: programmes.data || [],
-        });
+        };
+        setCatalog(next);
+        if (next.faculties.length === 0 || next.departments.length === 0) {
+          setCatalogNotice(
+            'No faculties or departments are listed yet. The school catalogue must be added before students can create accounts.'
+          );
+        }
       } catch (err) {
-        if (alive) setCatalogError(safeError(err));
+        if (alive) {
+          setCatalogNotice(`Could not load the school list. ${safeError(err)}`);
+        }
+      } finally {
+        if (alive) setCatalogLoading(false);
       }
     })();
     return () => {
@@ -376,7 +393,7 @@ export function SignUp() {
     >
       <form className="form" onSubmit={onSubmit} noValidate>
         {error ? <Notice tone="error">{error}</Notice> : null}
-        {catalogError ? <Notice tone="error">Could not load faculties: {catalogError}</Notice> : null}
+        {catalogNotice ? <Notice tone="warning">{catalogNotice}</Notice> : null}
 
         <div className="form-grid">
           <Field label="Full name" htmlFor="signup-name">
@@ -430,7 +447,13 @@ export function SignUp() {
           </Field>
           <Field label="Faculty" htmlFor="signup-faculty">
             <select id="signup-faculty" className="input" name="faculty_id" value={form.faculty_id} onChange={onChange} required>
-              <option value="">Select faculty</option>
+              <option value="">
+                {catalogLoading
+                  ? 'Loading faculties…'
+                  : catalog.faculties.length
+                    ? 'Select faculty'
+                    : 'No faculties available'}
+              </option>
               {catalog.faculties.map((faculty) => (
                 <option key={faculty.id} value={faculty.id}>
                   {faculty.name}
@@ -445,10 +468,18 @@ export function SignUp() {
               name="department_id"
               value={form.department_id}
               onChange={onChange}
-              disabled={!form.faculty_id}
+              disabled={!form.faculty_id || catalogLoading}
               required
             >
-              <option value="">{form.faculty_id ? 'Select department' : 'Choose a faculty first'}</option>
+              <option value="">
+                {!form.faculty_id
+                  ? catalogLoading
+                    ? 'Loading departments…'
+                    : 'Choose a faculty first'
+                  : departments.length
+                    ? 'Select department'
+                    : 'No departments in this faculty'}
+              </option>
               {departments.map((department) => (
                 <option key={department.id} value={department.id}>
                   {department.name}
@@ -463,10 +494,16 @@ export function SignUp() {
               name="programme_id"
               value={form.programme_id}
               onChange={onChange}
-              disabled={!form.department_id}
+              disabled={!form.department_id || catalogLoading}
               required
             >
-              <option value="">{form.department_id ? 'Select programme' : 'Choose a department first'}</option>
+              <option value="">
+                {!form.department_id
+                  ? 'Choose a department first'
+                  : programmes.length
+                    ? 'Select programme'
+                    : 'No programmes in this department'}
+              </option>
               {programmes.map((programme) => (
                 <option key={programme.id} value={programme.id}>
                   {programme.name}

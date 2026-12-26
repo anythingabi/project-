@@ -78,6 +78,41 @@ from (values
 join public.departments d on d.code = c.dept_code
 on conflict (code) do nothing;
 
+-- More courses so every seeded department and level has something to register.
+insert into public.courses (code, title, credit_units, department_id, academic_level, semester_name)
+select c.code, c.title, c.units, d.id, c.level, c.semester
+from (values
+  ('PHY101', 'General Physics I', 3, 'PHY', '100', 'First'),
+  ('PHY102', 'General Physics II', 3, 'PHY', '100', 'Second'),
+  ('PHY201', 'Classical Mechanics', 3, 'PHY', '200', 'First'),
+  ('PHY202', 'Electricity and Magnetism', 3, 'PHY', '200', 'Second'),
+  ('MTH201', 'Linear Algebra', 3, 'MTH', '200', 'First'),
+  ('MTH202', 'Calculus II', 3, 'MTH', '200', 'Second'),
+  ('MTH301', 'Real Analysis', 3, 'MTH', '300', 'First'),
+  ('MTH302', 'Abstract Algebra', 3, 'MTH', '300', 'Second'),
+  ('SWE301', 'Software Architecture', 3, 'SWE', '300', 'First'),
+  ('SWE302', 'Mobile Application Development', 3, 'SWE', '300', 'Second'),
+  ('SWE401', 'Software Testing and Quality Assurance', 4, 'SWE', '400', 'First'),
+  ('SWE402', 'Final Year Software Project', 6, 'SWE', '400', 'Second'),
+  ('EEE201', 'Circuit Theory', 4, 'EEE', '200', 'First'),
+  ('EEE202', 'Digital Electronics', 3, 'EEE', '200', 'Second'),
+  ('EEE301', 'Power Systems', 3, 'EEE', '300', 'First'),
+  ('EEE401', 'Control Systems', 3, 'EEE', '400', 'First'),
+  ('ACC301', 'Cost Accounting', 3, 'ACC', '300', 'First'),
+  ('ACC401', 'Auditing and Assurance', 3, 'ACC', '400', 'First'),
+  ('BUS201', 'Principles of Management', 3, 'BUS', '200', 'First'),
+  ('BUS301', 'Marketing Management', 3, 'BUS', '300', 'First'),
+  ('BUS401', 'Business Policy and Strategy', 3, 'BUS', '400', 'First'),
+  ('ECO201', 'Microeconomics', 3, 'ECO', '200', 'First'),
+  ('ECO301', 'Macroeconomics', 3, 'ECO', '300', 'First'),
+  ('ECO401', 'Development Economics', 3, 'ECO', '400', 'First'),
+  ('MAC201', 'News Writing and Reporting', 3, 'MAC', '200', 'First'),
+  ('MAC301', 'Broadcast Journalism', 3, 'MAC', '300', 'First'),
+  ('MAC401', 'Media Law and Ethics', 3, 'MAC', '400', 'First')
+) as c(code, title, units, dept_code, level, semester)
+join public.departments d on d.code = c.dept_code
+on conflict (code) do nothing;
+
 insert into public.school_fees (title, session_id, amount, deadline, is_active)
 select 'Tuition Fee (per session)', s.id, 450000.00, '2026-03-31', true
 from public.academic_sessions s

@@ -127,7 +127,11 @@ export default function StudentCourses() {
             </div>
 
             {available.length === 0 ? (
-              <Empty>You have registered all available courses for this semester.</Empty>
+              <Empty>
+                {data.registered.length > 0
+                  ? 'You have registered all available courses for this semester.'
+                  : 'No courses are listed for your department and level in this semester yet. Check back later or contact your department.'}
+              </Empty>
             ) : (
               <div className="table-wrap">
                 <table className="table">
