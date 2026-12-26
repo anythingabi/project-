@@ -1,0 +1,12 @@
+{
+  "appId": "ng.edu.ara.app",
+  "appName": "Ara University",
+  "webDir": "../frontend/dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "backgroundColor": "#050706",
+  "android": {
+    "allowMixedContent": false
+  }
+}

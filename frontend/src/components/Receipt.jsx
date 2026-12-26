@@ -1,0 +1,135 @@
+import { Link } from 'react-router-dom';
+import Crest from './Crest.jsx';
+import { Empty, Loading, Notice, StatusPill } from './ui.jsx';
+import { useQuery } from '../lib/hooks.js';
+import { supabase } from '../lib/supabase.js';
+import { formatDateTime, formatNaira, paymentPurposeLabel } from '../lib/format.js';
+
+/* Printable payment receipt. Used by students (own payments) and admins. */
+export default function Receipt({ paymentId, backTo = '/dashboard/payments' }) {
+  const { data, loading, error } = useQuery(async () => {
+    const { data: payment, error: paymentError } = await supabase
+      .from('payments')
+      .select('*, school_fees(title, deadline)')
+      .eq('id', paymentId)
+      .maybeSingle();
+    if (paymentError) throw paymentError;
+    if (!payment) return null;
+
+    const [payerRes, studentRes] = await Promise.all([
+      supabase.from('profiles').select('full_name, email').eq('id', payment.student_id).maybeSingle(),
+      supabase.from('students').select('matric_number').eq('id', payment.student_id).maybeSingle(),
+    ]);
+
+    return {
+      payment,
+      payer: payerRes.data || null,
+      student: studentRes.data || null,
+    };
+  }, [paymentId]);
+
+  if (loading) return <Loading label="Loading receipt…" />;
+  if (error) return <Notice tone="error">{error.message}</Notice>;
+  if (!data) return <Empty>Receipt not found, or you do not have access to it.</Empty>;
+
+  const { payment, payer, student } = data;
+
+  return (
+    <div className="receipt-page">
+      <div className="receipt-actions no-print">
+        <Link className="text-link" to={backTo}>
+          ← Back
+        </Link>
+        <button className="btn btn--gold btn--sm" type="button" onClick={() => window.print()}>
+          Print / Save as PDF
+        </button>
+      </div>
+
+      <article className="receipt print-area" aria-label="Payment receipt">
+        <header className="receipt__head">
+          <div className="receipt__brand">
+            <Crest size={52} />
+            <div>
+              <p className="receipt__university">Ara University</p>
+              <p className="receipt__motto">Knowledge · Integrity · Excellence</p>
+            </div>
+          </div>
+          <div className="receipt__meta">
+            <p className="receipt__label">Official Receipt</p>
+            <p className="receipt__no">{payment.receipt_number || 'Pending receipt'}</p>
+            <StatusPill status={payment.status} />
+          </div>
+        </header>
+
+        <div className="receipt__grid">
+          <div>
+            <p className="receipt__field-label">Student</p>
+            <p className="receipt__field-value">{payer?.full_name || '—'}</p>
+          </div>
+          <div>
+            <p className="receipt__field-label">Matriculation number</p>
+            <p className="receipt__field-value">{student?.matric_number || '—'}</p>
+          </div>
+          <div>
+            <p className="receipt__field-label">Email</p>
+            <p className="receipt__field-value">{payer?.email || '—'}</p>
+          </div>
+          <div>
+            <p className="receipt__field-label">Payment date</p>
+            <p className="receipt__field-value">{formatDateTime(payment.paid_at || payment.created_at)}</p>
+          </div>
+        </div>
+
+        <table className="table receipt__table">
+          <thead>
+            <tr>
+              <th>Description</th>
+              <th>Reference</th>
+              <th className="num">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                {paymentPurposeLabel(payment.purpose)}
+                {payment.school_fees?.title ? ` — ${payment.school_fees.title}` : ''}
+              </td>
+              <td>{payment.reference}</td>
+              <td className="num">{formatNaira(payment.amount)}</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colSpan={2} className="num">
+                <strong>Total paid</strong>
+              </td>
+              <td className="num">
+                <strong>{formatNaira(payment.amount)}</strong>
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+
+        <div className="receipt__grid receipt__grid--bottom">
+          <div>
+            <p className="receipt__field-label">Payment channel</p>
+            <p className="receipt__field-value">{payment.channel === 'wallet' ? 'Student wallet' : 'Paystack'}</p>
+          </div>
+          <div>
+            <p className="receipt__field-label">Paystack reference</p>
+            <p className="receipt__field-value">{payment.paystack_reference || '—'}</p>
+          </div>
+          <div>
+            <p className="receipt__field-label">Transaction status</p>
+            <p className="receipt__field-value">{payment.status}</p>
+          </div>
+        </div>
+
+        <footer className="receipt__foot">
+          <p>This receipt is generated by the Ara University management platform and is valid without a signature.</p>
+          <p>Payment reference: {payment.reference}</p>
+        </footer>
+      </article>
+    </div>
+  );
+}

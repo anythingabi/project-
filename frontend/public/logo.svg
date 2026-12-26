@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Ara University logo">
+  <defs>
+    <linearGradient id="araRing" x1="0.5" y1="0" x2="0.5" y2="1">
+      <stop offset="0" stop-color="#1b2a24" />
+      <stop offset="0.16" stop-color="#2e6e59" />
+      <stop offset="0.32" stop-color="#4fc094" />
+      <stop offset="0.48" stop-color="#8fecd0" />
+      <stop offset="0.62" stop-color="#66c6ea" />
+      <stop offset="0.8" stop-color="#3d70f6" />
+      <stop offset="1" stop-color="#2c54ff" />
+    </linearGradient>
+    <linearGradient id="araNavy" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1c30c2" />
+      <stop offset="1" stop-color="#101f8f" />
+    </linearGradient>
+    <radialGradient id="araDisc" cx="42%" cy="34%" r="78%">
+      <stop offset="0" stop-color="#ffffff" />
+      <stop offset="0.75" stop-color="#ffffff" />
+      <stop offset="1" stop-color="#eef1f6" />
+    </radialGradient>
+  </defs>
+
+  <circle cx="100" cy="100" r="90" fill="none" stroke="url(#araRing)" stroke-width="16" />
+  <circle cx="100" cy="100" r="82" fill="url(#araDisc)" />
+
+  <g transform="translate(100 100) scale(1.08) translate(-100 -100)">
+    <!-- Waistcoat -->
+    <path
+      d="M 66 60 L 86 53 L 100 62 L 114 53 L 134 60 L 127 92 L 128 134 L 114 143 L 100 146 L 86 143 L 72 134 L 73 92 Z"
+      fill="url(#araNavy)"
+    />
+
+    <!-- White shirt V -->
+    <path d="M 86 53 L 100 62 L 114 53 L 107 88 L 100 100 L 93 88 Z" fill="#ffffff" />
+
+    <!-- Collar -->
+    <path
+      d="M 84 50 L 100 61 L 116 50 L 128 62 L 112 74 L 100 59 L 88 74 L 72 62 Z"
+      fill="#ffffff"
+      stroke="#16249c"
+      stroke-width="2.4"
+      stroke-linejoin="round"
+    />
+
+    <!-- Tie -->
+    <path d="M 95 58 L 105 58 L 102.5 65 L 97.5 65 Z" fill="url(#araNavy)" />
+    <path d="M 97.5 65 L 102.5 65 L 108 92 L 100 101 L 92 92 Z" fill="url(#araNavy)" />
+    <path d="M 100 68 L 100 94" stroke="#3a4fd6" stroke-width="1.2" stroke-linecap="round" opacity="0.7" />
+
+    <!-- Side strips with buttonholes -->
+    <path d="M 79 66 L 85 68 L 83 138 L 77 136 Z" fill="#ffffff" />
+    <path d="M 121 66 L 115 68 L 117 138 L 123 136 Z" fill="#ffffff" />
+    <path d="M 82 72 L 80.5 134" stroke="#16249c" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round" />
+    <path d="M 118 72 L 119.5 134" stroke="#16249c" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round" />
+
+    <!-- Buttons -->
+    <circle cx="100" cy="92" r="3" fill="#ffffff" />
+    <circle cx="100" cy="104" r="3" fill="#ffffff" />
+    <circle cx="100" cy="116" r="3" fill="#ffffff" />
+
+    <!-- Monogram -->
+    <text
+      x="100"
+      y="140"
+      text-anchor="middle"
+      font-family="Georgia, 'Times New Roman', serif"
+      font-size="18"
+      font-weight="700"
+      fill="#ffffff"
+    >R</text>
+
+    <!-- Pockets -->
+    <path
+      d="M 58 112 Q 68 105 79 113 L 79 128 Q 70 139 58 128 Z"
+      fill="#ffffff"
+      stroke="#16249c"
+      stroke-width="3"
+      stroke-linejoin="round"
+    />
+    <text
+      x="68.5"
+      y="127"
+      text-anchor="middle"
+      font-family="Georgia, 'Times New Roman', serif"
+      font-size="13"
+      font-weight="700"
+      fill="#16249c"
+    >A</text>
+    <path
+      d="M 142 112 Q 132 105 121 113 L 121 128 Q 130 139 142 128 Z"
+      fill="#ffffff"
+      stroke="#16249c"
+      stroke-width="3"
+      stroke-linejoin="round"
+    />
+    <text
+      x="131.5"
+      y="127"
+      text-anchor="middle"
+      font-family="Georgia, 'Times New Roman', serif"
+      font-size="13"
+      font-weight="700"
+      fill="#16249c"
+    >A</text>
+  </g>
+</svg>
