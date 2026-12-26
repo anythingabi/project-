@@ -1,0 +1,16 @@
+name = "aurelia-university-api"
+main = "src/index.js"
+compatibility_date = "2025-12-01"
+workers_dev = true
+
+# Public (non-secret) configuration.
+# Secrets are set with: npx wrangler secret put <NAME>
+#   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, PAYSTACK_SECRET_KEY
+[vars]
+PAYSTACK_MODE = "test"
+# Your Cloudflare Pages URL (or custom domain). Paystack returns students here.
+APP_URL = "https://aurelia-university.pages.dev"
+# Comma-separated list of allowed browser origins.
+ALLOWED_ORIGINS = "https://aurelia-university.pages.dev,http://localhost:5173"
+
+# For local development use a .dev.vars file (see .dev.vars.example).

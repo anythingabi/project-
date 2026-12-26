@@ -1,0 +1,12 @@
+{
+  "appId": "ng.edu.aurelia.app",
+  "appName": "Aurelia University",
+  "webDir": "../frontend/dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "backgroundColor": "#050706",
+  "android": {
+    "allowMixedContent": false
+  }
+}
