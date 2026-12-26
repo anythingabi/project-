@@ -48,7 +48,7 @@ export default function StudentSupport() {
             <div>
               <dt>Email</dt>
               <dd>
-                <a className="text-link" href="mailto:support@aurelia.edu.ng">support@aurelia.edu.ng</a>
+                <a className="text-link" href="mailto:support@ara.edu.ng">support@ara.edu.ng</a>
               </dd>
             </div>
             <div>
@@ -67,7 +67,7 @@ export default function StudentSupport() {
             </div>
           </dl>
           <div className="form-actions">
-            <a className="btn btn--gold btn--sm" href="mailto:support@aurelia.edu.ng?subject=Student%20support%20request">
+            <a className="btn btn--gold btn--sm" href="mailto:support@ara.edu.ng?subject=Student%20support%20request">
               Email Support
             </a>
           </div>

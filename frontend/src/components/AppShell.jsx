@@ -33,7 +33,7 @@ function AppShell({ links, portalName, homeLink }) {
         <Link to={homeLink} className="sidebar__brand">
           <Crest size={38} />
           <span>
-            <span className="sidebar__name">Aurelia</span>
+            <span className="sidebar__name">Ara</span>
             <span className="sidebar__portal">{portalName}</span>
           </span>
         </Link>
@@ -92,7 +92,7 @@ function AppShell({ links, portalName, homeLink }) {
           </button>
           <Link to={homeLink} className="topbar__brand">
             <Crest size={28} />
-            <span>Aurelia {portalName}</span>
+            <span>Ara {portalName}</span>
           </Link>
           <Link to="/" className="topbar__home">
             Lamp

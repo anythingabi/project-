@@ -1,29 +1,68 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import Crest from '../components/Crest.jsx';
-import { ConfigNotice, Notice } from '../components/ui.jsx';
+import Lamp from '../lamp/Lamp.jsx';
+import { Notice } from '../components/ui.jsx';
 import { useAuth } from '../auth/AuthProvider.jsx';
 import { isSupabaseConfigured, supabase } from '../lib/supabase.js';
 import { apiFetch } from '../lib/api.js';
 import { safeError } from '../lib/format.js';
 import { LEVELS, academicLevelLabel } from '../lib/school.js';
 
-function AuthShell({ eyebrow, title, text, children, footer }) {
+function AuthShell({ eyebrow, title, text, children, footer, withLamp = false }) {
+  const [lampOn, setLampOn] = useState(true);
+
+  const card = (
+    <div className="auth-card">
+      {withLamp ? (
+        <Link to="/" className="auth-brand auth-brand--mobile">
+          <Crest size={36} />
+          <span>Ara University</span>
+        </Link>
+      ) : (
+        <Link to="/" className="auth-brand">
+          <Crest size={40} />
+          <span>Ara University</span>
+        </Link>
+      )}
+      <p className="eyebrow">{eyebrow}</p>
+      <h1 className="auth-title">{title}</h1>
+      {text ? <p className="auth-text">{text}</p> : null}
+      {children}
+      {footer}
+    </div>
+  );
+
+  if (withLamp) {
+    return (
+      <main className="auth-page auth-page--split">
+        <div className="auth-glow" aria-hidden="true" />
+        <div className="auth-split">
+          <aside className={`auth-split__visual${lampOn ? ' is-on' : ''}`}>
+            <Link to="/" className="auth-brand auth-split__brand">
+              <Crest size={38} />
+              <span>Ara University</span>
+            </Link>
+            <div className="auth-split__stage">
+              <Lamp onToggle={setLampOn} />
+            </div>
+            <p className="auth-split__note">
+              The light is on. Create your student account to enter the portal.
+            </p>
+          </aside>
+          {card}
+        </div>
+        <Link to="/" className="auth-back">
+          ← Back to the lamp
+        </Link>
+      </main>
+    );
+  }
+
   return (
     <main className="auth-page">
       <div className="auth-glow" aria-hidden="true" />
-      <div className="auth-card">
-        <Link to="/" className="auth-brand">
-          <Crest size={40} />
-          <span>Aurelia University</span>
-        </Link>
-        <p className="eyebrow">{eyebrow}</p>
-        <h1 className="auth-title">{title}</h1>
-        {text ? <p className="auth-text">{text}</p> : null}
-        <ConfigNotice />
-        {children}
-        {footer}
-      </div>
+      {card}
       <Link to="/" className="auth-back">
         ← Back to the lamp
       </Link>
@@ -77,7 +116,7 @@ export function SignIn() {
     event.preventDefault();
     setError(null);
     if (!isSupabaseConfigured) {
-      setError('Supabase is not configured yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.');
+      setError('Sign in is not available right now. Please try again shortly.');
       return;
     }
     if (!form.email.trim() || !form.password) {
@@ -115,7 +154,7 @@ export function SignIn() {
       text="Sign in to continue to your university account."
       footer={
         <p className="auth-foot">
-          New to Aurelia? <Link to="/signup">Create an account</Link>
+          New to Ara? <Link to="/signup">Create an account</Link>
         </p>
       }
     >
@@ -236,7 +275,7 @@ export function SignUp() {
     setError(null);
 
     if (!isSupabaseConfigured) {
-      setError('Supabase is not configured yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.');
+      setError('Account creation is not available right now. Please try again shortly.');
       return;
     }
 
@@ -325,6 +364,7 @@ export function SignUp() {
 
   return (
     <AuthShell
+      withLamp
       eyebrow="New student"
       title="Create your account"
       text="Enter your details exactly as they appear in your admission letter."
@@ -382,7 +422,7 @@ export function SignUp() {
               id="signup-matric"
               className="input"
               name="matric_number"
-              placeholder="AUL/CSC/25/001"
+              placeholder="ARA/CSC/25/001"
               value={form.matric_number}
               onChange={onChange}
               required
@@ -496,7 +536,7 @@ export function ForgotPassword() {
     event.preventDefault();
     setError(null);
     if (!isSupabaseConfigured) {
-      setError('Supabase is not configured yet.');
+      setError('Password reset is not available right now. Please try again shortly.');
       return;
     }
     if (!email.trim()) {
@@ -657,7 +697,7 @@ export function AuthCallback() {
 
   useEffect(() => {
     if (!supabase) {
-      setError('Supabase is not configured.');
+      setError('Email verification is not available right now. Please try again shortly.');
       return undefined;
     }
     let active = true;
@@ -758,7 +798,7 @@ export function PaymentCallback() {
       <div className="auth-card auth-card--center">
         <Link to="/" className="auth-brand">
           <Crest size={40} />
-          <span>Aurelia University</span>
+          <span>Ara University</span>
         </Link>
 
         {state.status === 'checking' ? (

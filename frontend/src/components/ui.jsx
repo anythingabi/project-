@@ -1,6 +1,3 @@
-import { isApiConfigured } from '../lib/api.js';
-import { isSupabaseConfigured } from '../lib/supabase.js';
-
 export function FullLoader({ label = 'Loading…' }) {
   return (
     <div className="full-loader">
@@ -60,19 +57,6 @@ export function Notice({ tone = 'info', children }) {
 
 export function Empty({ children = 'Nothing here yet.' }) {
   return <p className="empty">{children}</p>;
-}
-
-export function ConfigNotice() {
-  const problems = [];
-  if (!isSupabaseConfigured) problems.push('Supabase keys (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY)');
-  if (!isApiConfigured) problems.push('the backend URL (VITE_API_BASE_URL)');
-  if (problems.length === 0) return null;
-  return (
-    <Notice tone="warning">
-      Setup needed: add {problems.join(' and ')} to your environment (see README). Sign in and payments
-      will not work until these are set.
-    </Notice>
-  );
 }
 
 export function Modal({ title, onClose, children, wide }) {

@@ -8,6 +8,7 @@ import {
   SignIn,
   SignUp,
 } from './pages/AuthPages.jsx';
+import Splash from './components/Splash.jsx';
 import { RequireAdmin, RequireAuth } from './auth/RequireAuth.jsx';
 import { AdminLayout, StudentLayout } from './components/AppShell.jsx';
 import Receipt from './components/Receipt.jsx';
@@ -53,6 +54,8 @@ function AdminReceipt() {
 
 export default function App() {
   return (
+    <>
+    <Splash />
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/signin" element={<SignIn />} />
@@ -119,5 +122,6 @@ export default function App() {
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   );
 }

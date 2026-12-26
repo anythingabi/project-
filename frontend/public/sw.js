@@ -1,9 +1,10 @@
-/* Aurelia University service worker.
+/* Ara University service worker. Logo splash asset included. */
+/*
    Caches the app shell so the PWA opens offline. Never caches API calls,
    Supabase responses or Paystack pages. */
 
-const CACHE = 'aurelia-shell-v1';
-const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/favicon.svg', '/icons/icon-192.png', '/icons/icon-512.png'];
+const CACHE = 'ara-shell-v2';
+const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/logo.svg', '/favicon.svg', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

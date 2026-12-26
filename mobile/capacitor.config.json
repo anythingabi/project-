@@ -1,6 +1,6 @@
 {
-  "appId": "ng.edu.aurelia.app",
-  "appName": "Aurelia University",
+  "appId": "ng.edu.ara.app",
+  "appName": "Ara University",
   "webDir": "../frontend/dist",
   "server": {
     "androidScheme": "https"

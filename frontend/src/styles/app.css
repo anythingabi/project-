@@ -1551,6 +1551,78 @@ select.input option {
   color: var(--gold-bright);
 }
 
+
+/* Split sign-up: smaller lamp on one side, form on the other */
+.auth-page--split {
+  justify-content: flex-start;
+  padding-top: clamp(1.2rem, 4vh, 2.6rem);
+}
+
+.auth-split {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: clamp(1rem, 3vw, 2.6rem);
+  width: min(100%, 1080px);
+}
+
+.auth-split__visual {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8rem;
+  min-width: 0;
+}
+
+.auth-split__brand {
+  margin-bottom: 0;
+}
+
+.auth-split__stage {
+  position: relative;
+  width: 100%;
+  height: min(62vh, 460px);
+  min-height: 320px;
+}
+
+.auth-split__note {
+  margin: 0;
+  max-width: 30ch;
+  text-align: center;
+  font-family: var(--serif);
+  font-size: 1rem;
+  font-style: italic;
+  color: rgba(240, 222, 184, 0.72);
+}
+
+.auth-split .auth-card {
+  width: 100%;
+}
+
+.auth-brand--mobile {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .auth-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .auth-split__visual {
+    display: none;
+  }
+
+  .auth-brand--mobile {
+    display: inline-flex;
+  }
+
+  .auth-page--split {
+    padding-top: max(1.2rem, env(safe-area-inset-top));
+  }
+}
+
 .auth-actions {
   display: flex;
   flex-direction: column;

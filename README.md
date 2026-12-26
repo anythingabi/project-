@@ -1,4 +1,4 @@
-# Aurelia University — Management Platform
+# Ara University — Management Platform
 
 A premium university management platform with a signature interactive golden
 pendulum lamp, student and administrator dashboards, a wallet, Paystack
@@ -172,11 +172,11 @@ Option A (dashboard, automatic from GitHub):
   `VITE_PAYSTACK_MODE=test`
 
 Option B (GitHub Actions): create the Pages project once (dashboard → Workers
-& Pages → Create → Pages → Direct Upload, name it `aurelia-university`, or run
-`npx wrangler pages project create aurelia-university --production-branch main`),
+& Pages → Create → Pages → Direct Upload, name it `ara-university`, or run
+`npx wrangler pages project create ara-university --production-branch main`),
 then add the repository secrets below and push to `main`. The workflow
 `.github/workflows/deploy.yml` builds the frontend, deploys it with
-`wrangler pages deploy --project-name=aurelia-university` and deploys the Worker.
+`wrangler pages deploy --project-name=ara-university` and deploys the Worker.
 The project name in `backend/wrangler.toml` and the workflow can be changed if
 you pick a different name.
 
@@ -186,7 +186,7 @@ you pick a different name.
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare dashboard → Workers & Pages → Account ID |
 | `VITE_SUPABASE_URL` | Supabase project settings |
 | `VITE_SUPABASE_ANON_KEY` | Supabase project settings |
-| `VITE_API_BASE_URL` | Your Worker URL, e.g. `https://aurelia-university-api.<subdomain>.workers.dev` |
+| `VITE_API_BASE_URL` | Your Worker URL, e.g. `https://ara-university-api.<subdomain>.workers.dev` |
 | `VITE_PAYSTACK_PUBLIC_KEY` | Paystack test public key (optional) |
 | `PAYSTACK_SECRET_KEY` | Paystack test secret key (Worker secret, not in code) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key (Worker secret) |

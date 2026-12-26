@@ -1,13 +1,21 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Lamp from '../lamp/Lamp.jsx';
 import Crest from '../components/Crest.jsx';
-import { ConfigNotice } from '../components/ui.jsx';
 import { useAuth } from '../auth/AuthProvider.jsx';
 
 export default function Home() {
   const [on, setOn] = useState(false);
   const { user, profile, isAdmin, signOut } = useAuth();
+
+  useEffect(() => {
+    const cordHit = document.getElementById('cordHit');
+    if (!cordHit) return;
+    cordHit.setAttribute(
+      'aria-label',
+      on ? 'Pull the cord to switch the light off' : 'Pull the cord to switch the light on'
+    );
+  }, [on]);
 
   const handleSignOut = async () => {
     await signOut();
@@ -18,7 +26,7 @@ export default function Home() {
       <header className="home__brand">
         <Crest className="home__crest" size={54} />
         <div>
-          <p className="home__name">Aurelia University</p>
+          <p className="home__name">Ara University</p>
           <p className="home__motto">
             Knowledge <i aria-hidden="true" /> Integrity <i aria-hidden="true" /> Excellence
           </p>
@@ -27,7 +35,7 @@ export default function Home() {
 
       <div className="home__body">
         <section className="stage" id="stage" aria-label="Interactive golden pendant lamp">
-          <Lamp on={on} onToggle={setOn} />
+          <Lamp onToggle={setOn} />
         </section>
 
         <section className="home__panel" aria-hidden={!on}>
@@ -76,13 +84,16 @@ export default function Home() {
             <p className="home__card-note">
               Secured by Supabase <span aria-hidden="true">·</span> Payments by Paystack
             </p>
-            <ConfigNotice />
           </div>
         </section>
       </div>
 
       <p className={`home__hint${on ? ' is-hidden' : ''}`} aria-hidden={on}>
         Switch on the light to enter.
+      </p>
+
+      <p className="sr-only" aria-live="polite">
+        {on ? 'Light switched on' : 'Light switched off'}
       </p>
 
       <footer className="cue">

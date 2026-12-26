@@ -1,16 +1,22 @@
 {
-  "name": "Aurelia University",
-  "short_name": "Aurelia",
-  "description": "Aurelia University management platform: wallet, school fees, courses, results and more.",
+  "name": "Ara University",
+  "short_name": "Ara University",
+  "description": "Ara University management platform: wallet, school fees, courses, results and more.",
   "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "orientation": "portrait-primary",
   "background_color": "#050706",
   "theme_color": "#050706",
-  "categories": ["education", "productivity"],
+  "categories": [
+    "education",
+    "productivity"
+  ],
   "icons": [
     {
       "src": "/icons/icon-192.png",

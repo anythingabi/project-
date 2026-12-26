@@ -304,7 +304,7 @@ export default function ResultsAdmin() {
             </div>
             <p className="muted-text">
               Header row: <code>matric,course_code,session,semester,score,published</code>. Example:{' '}
-              <code>AUL/CSC/25/001,CSC101,2025/2026,First,78,true</code>. Existing results for the same
+              <code>ARA/CSC/25/001,CSC101,2025/2026,First,78,true</code>. Existing results for the same
               student, course and semester are updated.
             </p>
             <label className="file-drop" htmlFor="results-csv">

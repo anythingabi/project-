@@ -52,7 +52,7 @@ export default function PaymentsAdmin() {
   };
 
   const exportCsv = () => {
-    downloadCsv('aurelia-payments.csv', [
+    downloadCsv('ara-payments.csv', [
       ['Date', 'Student', 'Matric', 'Purpose', 'Fee', 'Reference', 'Channel', 'Amount (NGN)', 'Status', 'Receipt'],
       ...payments.map((payment) => {
         const student = data?.studentsById.get(payment.student_id);

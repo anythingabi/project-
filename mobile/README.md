@@ -26,7 +26,7 @@ This needs Android Studio on your own computer. It is not done here.
    ```
 
    `capacitor.config.json` in this folder already points `webDir` at
-   `../frontend/dist` and sets the app id `ng.edu.aurelia.app`.
+   `../frontend/dist` and sets the app id `ng.edu.ara.app`.
 3. Open the project: `npx cap open android`
 4. In Android Studio use **Build → Build Bundle(s) / APK(s) → Build APK(s)**.
 5. For the Play Store use **Build → Generate Signed Bundle / APK** and keep the

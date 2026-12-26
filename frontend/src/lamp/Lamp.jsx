@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 
 /* ------------------------------------------------------------------
    Golden pendulum lamp — ported from the original working demo.
@@ -9,7 +9,7 @@ import { useEffect, useRef } from 'react';
 const PIVOT = { x: 144, y: 433 };
 const ANCHOR = { x: 307, y: 151 };
 const REST_LENGTH = 101;
-const PULL_THRESHOLD = 46;
+const PULL_THRESHOLD = 30;
 const MAX_PULL = 124;
 const MAX_SIDE = 64;
 
@@ -55,29 +55,14 @@ const MOTES = [
   [330, 700, 1.0, 12, -6.5, '5px'],
 ];
 
-export default function Lamp({ on, onToggle, onDragChange }) {
+function Lamp({ onToggle, onDragChange }) {
   const frameRef = useRef(null);
   const svgRef = useRef(null);
 
-  const onRef = useRef(on);
   const toggleRef = useRef(onToggle);
   const dragRef = useRef(onDragChange);
-  onRef.current = on;
   toggleRef.current = onToggle;
   dragRef.current = onDragChange;
-
-  /* ---------------- Light state presentation (aria + live text) ------- */
-  useEffect(() => {
-    const cordHit = document.getElementById('cordHit');
-    const liveStatus = document.getElementById('liveStatus');
-    if (cordHit) {
-      cordHit.setAttribute(
-        'aria-label',
-        on ? 'Pull the cord to switch the light off' : 'Pull the cord to switch the light on'
-      );
-    }
-    if (liveStatus) liveStatus.textContent = on ? 'Light switched on' : 'Light switched off';
-  }, [on]);
 
   /* ---------------- Physics, drag and rendering ----------------------- */
   useEffect(() => {
@@ -267,13 +252,14 @@ export default function Lamp({ on, onToggle, onDragChange }) {
       }
       state.omega = clamp(state.omega + dir * SWING_IMPULSE, -MAX_OMEGA, MAX_OMEGA);
       state.swayVel += -dir * 24;
+      schedule();
     }
 
     function requestToggle(direction) {
       playClick();
       triggerSwing(direction);
       if (typeof toggleRef.current === 'function') {
-        toggleRef.current(!onRef.current);
+        toggleRef.current((prev) => !prev);
       }
     }
 
@@ -295,12 +281,12 @@ export default function Lamp({ on, onToggle, onDragChange }) {
     function startAutoPull() {
       if (state.dragging || state.headDragging) return;
       state.autoPull = { start: performance.now() };
-      state.toggledThisGesture = false;
       state.offsetX = 0;
       state.velX = 0;
       state.velY = 0;
       state.pullVelX = 0;
       state.pullVelY = 0;
+      schedule();
     }
 
     function onCordPointerDown(event) {
@@ -366,6 +352,7 @@ export default function Lamp({ on, onToggle, onDragChange }) {
       state.lastLocalTime = now;
 
       checkPullThreshold();
+      schedule();
     }
 
     function finishCordDrag(event, cancelled = false) {
@@ -392,6 +379,9 @@ export default function Lamp({ on, onToggle, onDragChange }) {
       if (wasTap) {
         state.velX = 0;
         state.velY = 0;
+        // Switch at once, then play the short cord bounce.
+        state.toggledThisGesture = true;
+        requestToggle(0);
         startAutoPull();
         return;
       }
@@ -400,6 +390,7 @@ export default function Lamp({ on, onToggle, onDragChange }) {
         state.velX = 0;
         state.velY = 0;
       }
+      schedule();
     }
 
     const onCordPointerUp = (event) => finishCordDrag(event, false);
@@ -408,7 +399,11 @@ export default function Lamp({ on, onToggle, onDragChange }) {
     const onCordKeyDown = (event) => {
       if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
         event.preventDefault();
-        if (!event.repeat) startAutoPull();
+        if (!event.repeat) {
+          state.toggledThisGesture = true;
+          requestToggle(0);
+          startAutoPull();
+        }
       }
     };
 
@@ -455,6 +450,7 @@ export default function Lamp({ on, onToggle, onDragChange }) {
       }
       frame.classList.add('is-dragging');
       dragRef.current?.(true);
+      schedule();
     }
 
     function onSvgPointerMove(event) {
@@ -476,6 +472,7 @@ export default function Lamp({ on, onToggle, onDragChange }) {
       state.theta = nextTheta;
       state.headLastTheta = nextTheta;
       state.headLastTime = now;
+      schedule();
     }
 
     function finishHeadDrag(event, cancelled = false) {
@@ -499,6 +496,7 @@ export default function Lamp({ on, onToggle, onDragChange }) {
       if (Math.abs(state.theta) > 0.001 || Math.abs(state.omega) > 0.001) {
         state.swayVel += -Math.sign(state.omega || state.theta) * 18;
       }
+      schedule();
     }
 
     const onSvgPointerUp = (event) => finishHeadDrag(event, false);
@@ -676,27 +674,29 @@ export default function Lamp({ on, onToggle, onDragChange }) {
       );
     }
 
-    let lastFrameTime = performance.now();
-    let needsRender = true;
+    let lastFrameTime = 0;
     let rafId = 0;
 
     function frameLoop(now) {
-      const dt = Math.min(0.034, Math.max(0, (now - lastFrameTime) / 1000));
+      rafId = 0;
+      const dt = Math.min(0.05, Math.max(0, (now - lastFrameTime) / 1000));
       lastFrameTime = now;
 
       updateAutoPull(now);
       if (dt > 0) stepPhysics(dt);
+      render();
 
-      if (needsRender || isMoving()) {
-        render();
-        needsRender = false;
-      }
+      // Sleep when everything is at rest, so the page stays fast.
+      if (isMoving()) schedule();
+    }
 
+    function schedule() {
+      if (rafId) return;
+      lastFrameTime = performance.now();
       rafId = requestAnimationFrame(frameLoop);
     }
 
     render();
-    rafId = requestAnimationFrame(frameLoop);
 
     return () => {
       cancelAnimationFrame(rafId);
@@ -1042,9 +1042,8 @@ export default function Lamp({ on, onToggle, onDragChange }) {
         </svg>
       </div>
 
-      <p className="sr-only" id="liveStatus" aria-live="polite">
-        {on ? 'Light switched on' : 'Light switched off'}
-      </p>
     </>
   );
 }
+
+export default memo(Lamp);

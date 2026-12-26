@@ -1,4 +1,4 @@
--- Aurelia University Management Platform
+-- Ara University Management Platform
 -- Core schema: tables, indexes, functions, triggers and Row Level Security.
 -- Apply with `supabase db push` or paste into the Supabase SQL editor.
 
